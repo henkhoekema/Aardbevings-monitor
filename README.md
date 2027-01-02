@@ -40,16 +40,15 @@ Bij een nieuwe aardbeving die aan de ingestelde voorwaarden voldoet, kan automat
 
 De KNMI-gegevens worden verwerkt met een script. Een aanvullende automatisering voert dit script na een herstart opnieuw uit. Hierdoor worden de actuele waarden in de helpers hersteld.
 
-## Licentie
+---
 
-Dit project is beschikbaar onder de Creative Commons
-Attribution-NonCommercial 4.0 International License (CC BY-NC 4.0).
+Licentie
 
-Je mag dit project gratis gebruiken, kopiëren, aanpassen en delen,
-mits je Henk Hoekema als oorspronkelijke maker vermeldt.
+Dit project is beschikbaar onder de Creative Commons Attribution-NonCommercial 4.0 International License (CC BY-NC 4.0).
 
-Commercieel gebruik is niet toegestaan zonder voorafgaande
-schriftelijke toestemming.
+Je mag dit project gratis gebruiken, kopiëren, aanpassen en delen, mits de oorspronkelijke maker wordt vermeld.
+
+Commercieel gebruik is niet toegestaan zonder voorafgaande schriftelijke toestemming.
 
 Licentievoorwaarden:
 https://creativecommons.org/licenses/by-nc/4.0/
