@@ -1,0 +1,2 @@
+# Aardbevings-monitor
+KNMI Aaardbevingsmonitor
