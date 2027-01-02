@@ -1,0 +1,78 @@
+ - sensor:
+ 
+    - name: Aardbeving laatste tijd
+      unique_id: aardbeving_laatste_tijd
+      default_entity_id: sensor.aardbeving_laatste_tijd
+      device_class: timestamp
+      availability: >-
+        {{ states('input_datetime.aardbeving_laatste_tijd')
+           not in ['unknown', 'unavailable', 'none', ''] }}
+      state: >-
+        {{ as_datetime(
+             states('input_datetime.aardbeving_laatste_tijd')
+           ).isoformat() }}
+
+    - name: Aardbeving laatste magnitude
+      unique_id: aardbeving_laatste_magnitude
+      default_entity_id: sensor.aardbeving_laatste_magnitude
+      availability: >-
+        {{ is_number(states('input_number.aardbeving_laatste_magnitude_opslag')) }}
+      state: >-
+        {{ states(
+          'input_number.aardbeving_laatste_magnitude_opslag'
+        ) | float }}
+
+    - name: Aardbeving laatste locatie
+      unique_id: aardbeving_laatste_locatie
+      default_entity_id: sensor.aardbeving_laatste_locatie
+      availability: >-
+        {{ states('input_text.aardbeving_laatste_locatie')
+           not in ['unknown', 'unavailable', 'none', ''] }}
+      state: >-
+        {{ states('input_text.aardbeving_laatste_locatie') }}
+
+    - name: Aardbeving laatste diepte
+      unique_id: aardbeving_laatste_diepte
+      default_entity_id: sensor.aardbeving_laatste_diepte
+      unit_of_measurement: km
+      availability: >-
+        {{ is_number(states('input_number.aardbeving_laatste_diepte_opslag')) }}
+      state: >-
+        {{ states(
+          'input_number.aardbeving_laatste_diepte_opslag'
+        ) | float }}
+
+    - name: Aardbeving laatste afstand
+      unique_id: aardbeving_laatste_afstand
+      default_entity_id: sensor.aardbeving_laatste_afstand
+      unit_of_measurement: km
+      availability: >-
+        {{ is_number(states('input_number.aardbeving_laatste_afstand_opslag')) }}
+      state: >-
+        {{ states(
+          'input_number.aardbeving_laatste_afstand_opslag'
+        ) | float }}
+
+    - name: Aardbevingen binnen meetafstand
+      unique_id: aardbevingen_binnen_meetafstand
+      default_entity_id: sensor.aardbevingen_binnen_meetafstand
+      availability: >-
+        {{ is_number(states('input_number.aardbevingen_binnen_meetafstand')) }}
+      state: >-
+        {{ states(
+          'input_number.aardbevingen_binnen_meetafstand'
+        ) | int }}
+
+    - name: Aardbeving sterkste magnitude
+      unique_id: aardbeving_sterkste_magnitude
+      default_entity_id: sensor.aardbeving_sterkste_magnitude
+      availability: >-
+        {{ is_number(states('input_number.aardbeving_sterkste_magnitude')) }}
+      state: >-
+        {{ states(
+          'input_number.aardbeving_sterkste_magnitude'
+        ) | float }}
+
+
+
+

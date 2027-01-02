@@ -1,0 +1,271 @@
+aardbevingen_verversen:
+  alias: Aardbevingen verversen
+  description: >
+    Haalt aardbevingen op bij het KNMI, verwerkt uitsluitend echte
+    aardbevingen, berekent afstanden en werkt de helpers bij.
+  sequence:
+
+    # 1. INSTELLINGEN
+    - variables:
+        periode: >-
+          {{ states('input_number.aardbeving_registratieperiode')
+             | int(30) }}
+        meetafstand: >-
+          {{ states('input_number.aardbeving_meetafstand')
+             | float(150) }}
+        magnitude_grens: >-
+          {{ states('input_number.aardbeving_minimale_magnitude')
+             | float(1.5) }}
+        vorige_id: >-
+          {{ states('input_text.aardbeving_laatste_id') }}
+
+    # 2. KNMI-GEGEVENS OPHALEN
+    - action: rest_command.aardbevingen_knmi
+      data:
+        starttime: >-
+          {{ (utcnow() - timedelta(days=periode | int))
+             .strftime('%Y-%m-%dT%H:%M:%S') }}
+      response_variable: knmi_response
+
+    # TIJDELIJKE DIAGNOSE: KNMI API ANTWOORD
+# Inschakelen voor diagnose
+    # - action: persistent_notification.create
+    #   data:
+    #     title: KNMI API antwoord
+    #     message: >-
+    #       HTTP-status: {{ knmi_response.status }}
+
+    #       Inhoud:
+    #       {{ knmi_response.content | string | truncate(2000) }}
+
+    # CONTROLE HTTP-STATUS
+    - condition: template
+      value_template: >-
+        {{ knmi_response.status in [200, 204] }}
+
+    # 3. GEBEURTENISSEN VERWERKEN
+    - variables:
+        gebeurtenissen: >-
+          {% set ns = namespace(events=[]) %}
+          {% if knmi_response.status == 200 %}
+            {% for regel in knmi_response.content.splitlines() %}
+              {% set regel = regel | trim %}
+              {% if regel and not regel.startswith('#') %}
+                {% set velden = regel.split('|') %}
+                {% set aantal = velden | length %}
+                {% if aantal == 14 %}
+                  {% set lat = velden[2] | float(none) %}
+                  {% set lon = velden[3] | float(none) %}
+                  {% set diepte = velden[4] | float(none) %}
+                  {% set magnitude = velden[10] | float(none) %}
+                  {% set locatie = velden[12] | trim %}
+                  {% set gebeurtenistype = velden[13] | trim %}
+
+                  {# Alleen echte aardbevingen verwerken #}
+                  {% if gebeurtenistype == 'earthquake'
+                        and lat is not none
+                        and lon is not none
+                        and magnitude is not none
+                        and velden[0] | trim
+                        and as_datetime(velden[1], none) is not none %}
+                    {% set lat1 = 52.22 * pi / 180 %}
+                    {% set lon1 = 6.89 * pi / 180 %}
+                    {% set lat2 = lat * pi / 180 %}
+                    {% set lon2 = lon * pi / 180 %}
+                    {% set dlat = lat2 - lat1 %}
+                    {% set dlon = lon2 - lon1 %}
+                    {% set a =
+                      sin(dlat / 2) ** 2 +
+                      cos(lat1) * cos(lat2) *
+                      sin(dlon / 2) ** 2
+                    %}
+                    {% set a = [0, [a, 1] | min] | max %}
+                    {% set afstand =
+                      6371 * 2 *
+                      atan2(sqrt(a), sqrt(1 - a))
+                    %}
+                    {% set gebeurtenis = dict(
+                      id=velden[0] | trim,
+                      tijd=velden[1] | trim,
+                      latitude=lat,
+                      longitude=lon,
+                      diepte=diepte,
+                      magnitude=magnitude,
+                      locatie=locatie,
+                      afstand=afstand | round(1)
+                    ) %}
+                    {% set ns.events =
+                      ns.events + [gebeurtenis] %}
+                  {% endif %}
+                {% endif %}
+              {% endif %}
+            {% endfor %}
+          {% endif %}
+          {{ ns.events | to_json }}
+
+    # 4. LIJSTEN SAMENSTELLEN
+    - variables:
+        lijst: >-
+          {{ gebeurtenissen | trim | from_json(default=[]) }}
+    - variables:
+        gesorteerd: >-
+          {{ lijst | sort(attribute='tijd') | list }}
+        binnen_afstand: >-
+          {{ lijst
+             | selectattr(
+                 'afstand',
+                 'le',
+                 meetafstand | float
+               )
+             | list }}
+
+    # TIJDELIJKE DIAGNOSE: VERWERKTE GEGEVENS
+# Inschakelen voor diagnose
+    # - action: persistent_notification.create
+    #   data:
+    #     title: KNMI verwerkingscontrole
+    #     message: >-
+    #       HTTP-status: {{ knmi_response.status }}
+
+    #       Aantal verwerkte aardbevingen:
+    #       {{ lijst | count }}
+
+    #       Aantal binnen meetafstand:
+    #       {{ binnen_afstand | count }}
+
+    #       Verwerkte gegevens:
+    #       {{ gebeurtenissen | string | truncate(1500) }}
+
+    # 5. AANTAL AARDBEVINGEN
+    - action: input_number.set_value
+      target:
+        entity_id: input_number.aardbevingen_binnen_meetafstand
+      data:
+        value: "{{ binnen_afstand | count }}"
+
+    # 6. STERKSTE AARDBEVING
+    - if:
+        - condition: template
+          value_template: "{{ binnen_afstand | count > 0 }}"
+      then:
+        - variables:
+            sterkste: >-
+              {{ binnen_afstand
+                 | map(attribute='magnitude')
+                 | max }}
+        - action: input_number.set_value
+          target:
+            entity_id: input_number.aardbeving_sterkste_magnitude
+          data:
+            value: "{{ sterkste }}"
+
+    # 7. LAATSTE AARDBEVING OPSLAAN
+    - if:
+        - condition: template
+          value_template: "{{ gesorteerd | count > 0 }}"
+      then:
+        - variables:
+            laatste: >-
+              {{ gesorteerd | last }}
+        # Tijdstip
+        - action: input_datetime.set_datetime
+          target:
+            entity_id: input_datetime.aardbeving_laatste_tijd
+          data:
+            datetime: >-
+              {{ as_local(as_datetime(laatste.tijd))
+                 .strftime('%Y-%m-%d %H:%M:%S') }}
+        # Magnitude
+        - action: input_number.set_value
+          target:
+            entity_id: input_number.aardbeving_laatste_magnitude_opslag
+          data:
+            value: "{{ laatste.magnitude }}"
+        # Locatie
+        - action: input_text.set_value
+          target:
+            entity_id: input_text.aardbeving_laatste_locatie
+          data:
+            value: >-
+              {{ laatste.locatie[:255]
+                 if laatste.locatie
+                 else 'Onbekende locatie' }}
+        # Diepte
+        - if:
+            - condition: template
+              value_template: "{{ laatste.diepte is not none }}"
+          then:
+            - action: input_number.set_value
+              target:
+                entity_id: input_number.aardbeving_laatste_diepte_opslag
+              data:
+                value: "{{ laatste.diepte }}"
+        # Afstand
+        - action: input_number.set_value
+          target:
+            entity_id: input_number.aardbeving_laatste_afstand_opslag
+          data:
+            value: "{{ laatste.afstand }}"
+
+        # 8. NIEUWE AARDBEVING CONTROLEREN
+        - variables:
+            is_nieuw: >-
+              {{ laatste.id != vorige_id }}
+            binnen_grens: >-
+              {{ laatste.afstand | float(99999)
+                 <= meetafstand | float }}
+            magnitude_ok: >-
+              {{ laatste.magnitude | float(-99)
+                 >= magnitude_grens | float }}
+
+        # 9. MELDING VERSTUREN
+        - if:
+            - condition: template
+              value_template: >-
+                {{ is_nieuw
+                   and vorige_id not in
+                   ['unknown', 'unavailable', '', 'none']
+                   and binnen_grens
+                   and magnitude_ok }}
+            - condition: state
+              entity_id: input_boolean.aardbeving_meldingen
+              state: "on"
+          then:
+            - action: notify.ontvanger
+              data:
+                title: KNMI aardbeving
+                message: >-
+                  Nieuwe aardbeving geregistreerd.
+
+                  Magnitude: {{ laatste.magnitude }}
+
+                  Locatie: {{ laatste.locatie }}
+
+                  Afstand tot Enschede:
+                  {{ laatste.afstand }} km
+
+                  Diepte:
+                  {{ laatste.diepte if laatste.diepte is not none
+                     else 'Onbekend' }} km
+
+                  Tijdstip:
+                  {{ as_local(as_datetime(laatste.tijd))
+                     .strftime('%d-%m-%Y %H:%M') }}
+            - action: input_datetime.set_datetime
+              target:
+                entity_id: input_datetime.aardbeving_laatste_melding
+              data:
+                datetime: >-
+                  {{ now().strftime('%Y-%m-%d %H:%M:%S') }}
+
+        # 10. LAATSTE ID OPSLAAN
+        - action: input_text.set_value
+          target:
+            entity_id: input_text.aardbeving_laatste_id
+          data:
+            value: "{{ laatste.id[:255] }}"
+  mode: single
+
+
+
+

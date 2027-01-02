@@ -1,0 +1,5 @@
+aardbevingen_knmi:
+  url: >-
+    https://api.dataplatform.knmi.nl/fdsnws/event/1/query?format=text&starttime={{ starttime }}&minlatitude=49.4&maxlatitude=54.0&minlongitude=2.5&maxlongitude=9.0&orderby=time&nodata=204
+  method: GET
+  timeout: 60

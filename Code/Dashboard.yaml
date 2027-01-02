@@ -1,0 +1,126 @@
+type: vertical-stack
+cards:
+  - type: markdown
+    content: |
+      # KNMI Aardbevingenmonitor
+
+      Nederland, Duitsland en België
+
+      **Referentielocatie:** Enschede
+  - type: entities
+    title: Laatste aardbeving
+    show_header_toggle: false
+    entities:
+      - entity: input_datetime.aardbeving_laatste_tijd
+        name: Tijdstip
+        type: custom:template-entity-row
+        state: |-
+          {% if has_value(config.entity) %}
+            {{ states(config.entity) }}
+          {% else %}
+            Nog geen aardbeving geregistreerd
+          {% endif %}
+      - entity: sensor.aardbeving_laatste_magnitude
+        name: Magnitude
+        type: custom:template-entity-row
+        state: |-
+          {% if has_value(config.entity) %}
+            {{ states(config.entity) }}
+          {% else %}
+            Nog niet beschikbaar
+          {% endif %}
+      - entity: input_text.aardbeving_laatste_locatie
+        name: Locatie
+        type: custom:template-entity-row
+        state: |-
+          {% if has_value(config.entity) %}
+            {{ states(config.entity) }}
+          {% else %}
+            Nog geen locatie bekend
+          {% endif %}
+      - entity: sensor.aardbeving_laatste_diepte
+        name: Diepte
+        type: custom:template-entity-row
+        state: |-
+          {% if has_value(config.entity) %}
+            {{ states(config.entity) }} km
+          {% else %}
+            Nog niet beschikbaar
+          {% endif %}
+      - entity: sensor.aardbeving_laatste_afstand
+        name: Afstand tot Enschede
+        type: custom:template-entity-row
+        state: |-
+          {% if has_value(config.entity) %}
+            {{ states(config.entity) }} km
+          {% else %}
+            Nog niet beschikbaar
+          {% endif %}
+  - type: horizontal-stack
+    cards:
+      - type: gauge
+        entity: sensor.aardbeving_laatste_magnitude
+        name: Magnitude
+        min: 0
+        max: 9
+        severity:
+          green: 0
+          yellow: 2
+          red: 4
+      - type: gauge
+        entity: sensor.aardbeving_laatste_afstand
+        name: Afstand
+        min: 0
+        max: 500
+  - type: entities
+    title: Statistieken
+    show_header_toggle: false
+    entities:
+      - entity: sensor.aardbevingen_binnen_meetafstand
+        name: Aantal bevingen
+        type: custom:template-entity-row
+        state: |-
+          {% if has_value(config.entity) %}
+            {{ states(config.entity) }}
+          {% else %}
+            0
+          {% endif %}
+      - entity: sensor.aardbeving_sterkste_magnitude
+        name: Sterkste magnitude
+        type: custom:template-entity-row
+        state: |-
+          {% if has_value(config.entity) %}
+            {{ states(config.entity) }}
+          {% else %}
+            Nog niet beschikbaar
+          {% endif %}
+  - type: history-graph
+    title: Magnitudeontwikkeling
+    hours_to_show: 168
+    entities:
+      - sensor.aardbeving_laatste_magnitude
+  - type: history-graph
+    title: Afstand tot Enschede
+    hours_to_show: 168
+    entities:
+      - sensor.aardbeving_laatste_afstand
+  - type: entities
+    title: Instellingen
+    show_header_toggle: false
+    entities:
+      - entity: input_number.aardbeving_meetafstand
+        name: Meetafstand
+      - entity: input_number.aardbeving_minimale_magnitude
+        name: Minimale magnitude
+      - entity: input_number.aardbeving_registratieperiode
+        name: Registratieperiode
+      - entity: input_boolean.aardbeving_meldingen
+        name: Meldingen
+  - type: button
+    name: KNMI gegevens verversen
+    icon: mdi:refresh
+    show_name: true
+    show_icon: true
+    tap_action:
+      action: perform-action
+      perform_action: script.aardbevingen_verversen

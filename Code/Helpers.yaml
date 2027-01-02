@@ -1,0 +1,71 @@
+1. Input Number (8 stuks)
+   input_number.aardbeving_meetafstand
+     min: 1
+     max: 500
+     step: 1
+     unit_of_measurement: km
+     icon: mdi:map-marker-radius
+
+   input_number.aardbeving_minimale_magnitude
+     min: -2
+     max: 9
+     step: 0.1
+     icon: mdi:waveform
+
+   input_number.aardbeving_registratieperiode
+     min: 1
+     max: 365
+     step: 1
+     unit_of_measurement: dagen
+     icon: mdi:calendar-range
+
+   input_number.aardbevingen_binnen_meetafstand
+     min: 0
+     max: 100000
+     step: 1
+     icon: mdi:counter
+
+   input_number.aardbeving_sterkste_magnitude
+     min: -2
+     max: 9
+     step: 0.1
+     icon: mdi:chart-line
+
+   input_number.aardbeving_laatste_magnitude_opslag
+     min: -2
+     max: 9
+     step: 0.1
+
+   input_number.aardbeving_laatste_diepte_opslag
+     min: -100
+     max: 1000
+     step: 0.1
+
+   input_number.aardbeving_laatste_afstand_opslag
+     min: 0
+     max: 20000
+     step: 0.1
+
+2. Input Boolean (1 stuk)
+   input_boolean.aardbeving_meldingen
+     icon: mdi:bell-ring
+
+3. Input Text (2 stuks)
+   input_text.aardbeving_laatste_id
+     max: 255
+
+   input_text.aardbeving_laatste_locatie
+     max: 255
+
+4. Input Datetime (2 stuks)
+   input_datetime.aardbeving_laatste_tijd
+     has_date: true
+     has_time: true
+
+   input_datetime.aardbeving_laatste_melding
+     has_date: true
+     has_time: true
+
+
+
+

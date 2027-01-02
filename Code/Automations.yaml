@@ -1,0 +1,54 @@
+  - id: aardbevingen_verversen_na_een_herstart
+    alias: Aardbevingen verversen na herstart
+    description: Haalt na het opstarten van Home Assistant opnieuw de KNMI-gegevens op.
+    initial_state: true
+    triggers:
+      - trigger: homeassistant
+        event: start
+    conditions: []
+    actions:
+      - delay: "00:00:30"
+      - action: script.aardbevingen_verversen
+    mode: single
+
+
+  - id: aardbeving_initiale_waarden_instellen
+    alias: Aardbeving - Initiale waarden instellen
+    description: Stelt de beginwaarden van de aardbevingshelpers in bij het opstarten van Home Assistant.
+    triggers:
+      - trigger: homeassistant
+        event: start
+    actions:
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.aardbeving_meetafstand
+        data:
+          value: 150
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.aardbeving_minimale_magnitude
+        data:
+          value: 1.5
+      - action: input_number.set_value
+        target:
+          entity_id: input_number.aardbeving_registratieperiode
+        data:
+          value: 30
+    mode: single
+
+
+  - id: aardbevingen_automatisch_verversen
+    alias: Aardbevingen automatisch verversen
+    description: Vernieuwt de KNMI-gegevens iedere 15 minuten.
+    initial_state: true
+    triggers:
+      - trigger: time_pattern
+        minutes: "/15"
+    conditions: [] 
+    actions:
+      - action: script.aardbevingen_verversen
+    mode: single
+
+
+
+
